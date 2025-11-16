@@ -5,19 +5,19 @@ import {
   RANDOM_EVENT_IDS,
   STORYLINE_IDS,
   STORYLINE_INTRO,
-} from '../data/cards';
-import { POLICIES, COMBO_RULES, TURN_EVENT_LIBRARY } from '../data/systems';
-import { DESTINY_EVENTS, DESTINY_INTERVAL } from '../data/destiny';
-import { FACTIONS, FACTION_IMPACT } from '../data/factions';
-import { FOREIGN_KINGDOMS, DIPLOMACY_EVENTS } from '../data/diplomacy';
-import { LEGACY_KEY, LEGACY_UNLOCKS, DEFAULT_LEGACY } from '../data/legacy';
-import { INITIAL_CHARACTERS, CHARACTER_POOL } from '../data/characters';
-import { TECH_TREE } from '../data/tech';
+} from '../data/cards.js';
+import { POLICIES, COMBO_RULES, TURN_EVENT_LIBRARY } from '../data/systems.js';
+import { DESTINY_EVENTS, DESTINY_INTERVAL } from '../data/destiny.js';
+import { FACTIONS, FACTION_IMPACT } from '../data/factions.js';
+import { FOREIGN_KINGDOMS, DIPLOMACY_EVENTS } from '../data/diplomacy.js';
+import { LEGACY_KEY, LEGACY_UNLOCKS, DEFAULT_LEGACY } from '../data/legacy.js';
+import { INITIAL_CHARACTERS, CHARACTER_POOL } from '../data/characters.js';
+import { TECH_TREE } from '../data/tech.js';
 import { REGIONS } from '../data/regions.js';
-import { DEFAULT_STAT_VALUE, STAT_KEYS, STAT_LOOKUP } from './constants';
+import { DEFAULT_STAT_VALUE, STAT_KEYS, STAT_LOOKUP } from './constants.js';
 
 const BASE_FOOD_CONSUMPTION = 6;
-const START_EVENT_CHANCE = 0.4;
+const START_EVENT_CHANCE = 0.45;
 const DESTINY_CHANCE = 1; // guaranteed at interval
 const DIPLOMACY_INTERVAL = 4;
 const RECRUIT_INTERVAL = 3;
@@ -67,6 +67,7 @@ export default class GameEngine {
     const remaining = STORYLINE_INTRO.filter((id) => id !== initialPrologue);
     this.storylineQueue = [initialPrologue, ...remaining];
     this.randomCooldown = 0;
+    this.recentCards = [];
     this.lastRandomId = null;
     this.effects = [];
     this.policies = new Set();
@@ -192,7 +193,7 @@ export default class GameEngine {
       this.overrideCard = null;
     }
 
-    this.currentCardId = this._pickNextCard(option.next);
+    this.currentCardId = this._pickNextCard(option.next, card);
 
     return { type: 'continue', card: this.currentCard };
   }
@@ -440,8 +441,9 @@ export default class GameEngine {
   }
 
   // 根据条件挑选下一张可用卡牌
-  _pickNextCard(preferredId) {
+  _pickNextCard(preferredId, previousCard) {
     if (preferredId && this._canUseCard(preferredId)) {
+      this._registerRecentCard(preferredId);
       return preferredId;
     }
 
@@ -455,21 +457,28 @@ export default class GameEngine {
       return randomCard;
     }
 
-    const available = this.deck.filter((id) => this._canUseCard(id) && id !== this.currentCardId);
+    const available = this.deck
+      .filter((id) => this._canUseCard(id) && id !== this.currentCardId)
+      .filter((id) => !this.recentCards.includes(id));
 
     if (available.length === 0) {
       const fallback = Object.keys(CARD_LIBRARY).find((id) => this._canUseCard(id));
       return fallback || INITIAL_DECK[0];
     }
 
-    const totalWeight = available.reduce((sum, id) => sum + this._getCardWeight(id), 0);
+    const contextualWeights = available.map((id) => ({
+      id,
+      weight: this._getContextualWeight(id, previousCard),
+    }));
+    const totalWeight = contextualWeights.reduce((sum, it) => sum + it.weight, 0);
     let target = this.randomSource() * totalWeight;
     const selected =
-      available.find((id) => {
-        target -= this._getCardWeight(id);
+      contextualWeights.find((item) => {
+        target -= item.weight;
         return target <= 0;
       }) || available[0];
-    return selected;
+    this._registerRecentCard(selected.id || selected);
+    return selected.id || selected;
   }
 
   // 判断当前属性是否满足卡牌的触发条件
@@ -510,23 +519,41 @@ export default class GameEngine {
     return true;
   }
 
-  _getCardWeight(id) {
+  _getContextualWeight(id, previousCard) {
     const card = CARD_LIBRARY[id];
     if (!card) {
-      return 1;
+      return 0.2;
     }
     let weight = card.weight || 1;
     if (card.randomWeight) {
       weight += card.randomWeight * 0.5;
     }
     if (card.priorityFlags && card.priorityFlags.some((flag) => this.flags.has(flag))) {
-      weight += 0.6;
+      weight += 0.8;
+    }
+    if (card.forbidFlags && card.forbidFlags.some((flag) => this.flags.has(flag))) {
+      weight -= 1;
     }
     if (card.preferPolicies && card.preferPolicies.some((policy) => this.policies.has(policy))) {
       weight += 0.6;
     }
-    if (card.comboTags && card.comboTags.includes('resource')) {
-      weight += 0.2;
+    if (card.requiresFlags && card.requiresFlags.some((flag) => this.flags.has(flag))) {
+      weight += 0.5;
+    }
+    if (card.category === 'story') {
+      weight += 1.2;
+    }
+    if (previousCard && previousCard.category === 'story' && card.category === 'story') {
+      weight += 0.4;
+    }
+    if (card.category === 'character' && card.requiresFlags?.some((flag) => this.flags.has(flag))) {
+      weight += 0.8;
+    }
+    if (card.category === 'character' && this.characters.length >= 4) {
+      weight -= 1;
+    }
+    if (card.category === 'domestic') {
+      weight += this._resourcePressureWeight();
     }
     return Math.max(weight, 0.2);
   }
@@ -605,7 +632,7 @@ export default class GameEngine {
       return null;
     }
 
-    const chance = 0.35;
+    const chance = 0.45;
     if (this.randomSource() > chance) {
       return null;
     }
@@ -618,7 +645,7 @@ export default class GameEngine {
     const totalWeight = available.reduce((sum, id) => sum + this._getCardWeight(id), 0);
     let target = this.randomSource() * totalWeight;
     const picked = available.find((id) => {
-      target -= this._getCardWeight(id);
+      target -= this._getContextualWeight(id);
       return target <= 0;
     });
 
