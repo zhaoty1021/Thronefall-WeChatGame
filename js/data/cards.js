@@ -1,0 +1,775 @@
+import { CHARACTER_POOL } from './characters.js';
+import { REGIONS } from './regions.js';
+
+const withFlavor = (text) => text;
+
+const storyCards = [
+  {
+    id: 'prologueCoronation',
+    title: '登基大典',
+    category: 'story',
+    badge: '主线',
+    icon: 'renown',
+    illustration: 'images/story/coronation.png',
+    narrative: withFlavor('晨雾散去，你踏上玄武石台。老宰相递来旧王遗诏，群臣屏息等待新王的首道旨意。'),
+    left: {
+      label: '高举王权',
+      detail: '威望+12 宗教-6 改革派-4 保守派+6',
+      effects: { renown: 12, faith: -6 },
+      factionImpact: { traditionalists: 6, reformists: -4 },
+      recruits: ['liu_xuan', 'shen_ruo', 'han_zhe'],
+      storyline: ['inheritanceDebate'],
+    },
+    right: {
+      label: '宣誓共治',
+      detail: '人民+10 声望+6 宗教+4 保守派-4 改革派+6',
+      effects: { people: 10, renown: 6, faith: 4 },
+      factionImpact: { traditionalists: -4, reformists: 6 },
+      recruits: ['liu_xuan', 'shen_ruo', 'han_zhe'],
+      storyline: ['inheritanceDebate'],
+    },
+  },
+  {
+    id: 'prologueFrontier',
+    title: '霜门雪誓',
+    category: 'story',
+    badge: '主线',
+    icon: 'army',
+    narrative: '你抵达霜门堡巡视边军，族长祈求重建旧盟，柳玄与薛炎争论不休。',
+    left: {
+      label: '承袭旧盟',
+      detail: '军队+8 粮食-4 士气+，招募薛炎、柳玄',
+      effects: { army: 8, food: -4 },
+      recruits: ['xue_yan', 'liu_xuan'],
+      storyline: ['borderSiege'],
+    },
+    right: {
+      label: '颁布军律',
+      detail: '军队+4 威望+4 改革派-2，招募柳玄、董梁',
+      effects: { army: 4, renown: 4 },
+      factionImpact: { reformists: -2 },
+      recruits: ['liu_xuan', 'dong_liang'],
+      storyline: ['inheritanceDebate'],
+    },
+  },
+  {
+    id: 'prologueOracle',
+    title: '灰林神谕',
+    category: 'story',
+    badge: '主线',
+    icon: 'faith',
+    narrative: '灰林祭坛燃起青焰，林渺与青瑶携神谕抵京，声称王冠命运将被改写。',
+    left: {
+      label: '倾听神谕',
+      detail: '宗教+8 威望+4 改革派+2，招募林渺、青瑶',
+      effects: { faith: 8, renown: 4 },
+      factionImpact: { reformists: 2 },
+      recruits: ['lin_miao', 'qing_yao'],
+      storyline: ['academyFounding'],
+    },
+    right: {
+      label: '以理服众',
+      detail: '人民+6 科技+4 改革派+4，招募沈若、青瑶',
+      effects: { people: 6, tech: 4 },
+      factionImpact: { reformists: 4 },
+      recruits: ['shen_ruo', 'qing_yao'],
+      storyline: ['inheritanceDebate'],
+    },
+  },
+  {
+    id: 'inheritanceDebate',
+    title: '继承争论',
+    category: 'story',
+    badge: '主线',
+    icon: 'people',
+    illustration: 'images/story/court_debate.png',
+    narrative: '摄政王与太后同时递上盒匣，一个藏着旧法戒指，一个封着新法典。朝堂分裂成两派。',
+    left: {
+      label: '沿袭旧法',
+      detail: '军队+6 人民-4 科技-4 触发边境剧情',
+      effects: { army: 6, people: -4, tech: -4 },
+      storyline: ['borderSiege'],
+    },
+    right: {
+      label: '颁布新法',
+      detail: '人民+8 财富-6 科技+6 改革派支持+',
+      effects: { people: 8, wealth: -6, tech: 6 },
+      factionImpact: { reformists: 6 },
+      storyline: ['academyFounding'],
+    },
+  },
+  {
+    id: 'borderSiege',
+    title: '北庭烽火',
+    category: 'story',
+    badge: '主线',
+    icon: 'army',
+    narrative: '雪原部族再度聚兵，哨塔守军远望烟尘滚滚。柳玄请求出征，沈若建议加筑边墙。',
+    left: {
+      label: '铁骑突击',
+      detail: '军队-10 粮食-8 声望+8 战斗判定',
+      effects: { army: -10, food: -8, renown: 8 },
+      battle: {
+        commander: 'liu_xuan',
+        tactic: 'frontal',
+        reward: { army: 12, renown: 6 },
+        failure: { army: -6, renown: -4 },
+      },
+    },
+    right: {
+      label: '坚壁清野',
+      detail: '军队+4 粮食-4 民心+4 改革派-3',
+      effects: { army: 4, food: -4, people: 4 },
+      factionImpact: { reformists: -3 },
+    },
+  },
+  {
+    id: 'academyFounding',
+    title: '王家学馆',
+    category: 'story',
+    badge: '主线',
+    icon: 'tech',
+    narrative: '学者与太学生在宫廷长廊搭起星象仪，等待你的拨款建立新学馆。',
+    left: {
+      label: '资助学馆',
+      detail: '财富-10 科技研究点+6 魅力+2',
+      effects: { wealth: -10, renown: 4 },
+      techProgress: { branch: 'culture', node: 'royalAcademy', points: 6 },
+      rulerGrowth: { intellect: 2, charisma: 1 },
+      storyline: ['academyExpansion'],
+    },
+    right: {
+      label: '优先军费',
+      detail: '军队+6 科技点+1 改革派-4',
+      effects: { army: 6 },
+      techProgress: { branch: 'military', node: 'ironForging', points: 1 },
+      factionImpact: { reformists: -4, military: 4 },
+      storyline: ['academyExpansion'],
+    },
+  },
+  {
+    id: 'academyExpansion',
+    title: '学馆扩编',
+    category: 'story',
+    badge: '主线',
+    icon: 'tech',
+    narrative: '王家学馆建成，太学生希望你亲自授课，或派遣一位重臣担任导师。',
+    left: {
+      label: '亲授治国',
+      detail: '威望+6 智力+2 忠诚+3',
+      effects: { renown: 6 },
+      rulerGrowth: { intellect: 2, politics: 1 },
+      characterEffects: { han_zhe: { loyalty: 3 } },
+    },
+    right: {
+      label: '命柳玄教战',
+      detail: '军队+6 柳玄忠诚+ 武艺提升',
+      effects: { army: 6 },
+      characterEffects: { liu_xuan: { loyalty: 4, attributes: { martial: 3 } } },
+    },
+  },
+];
+
+const curatedCards = [
+  {
+    id: 'canalDisaster',
+    title: '秋汛漫渠',
+    category: 'domestic',
+    badge: '内政',
+    icon: 'food',
+    narrative: '秋汛暴涨淹没了南岸水渠，沈若呈报：若不修补，来年春耕将减产三成。',
+    left: {
+      label: '调拨粮仓拨款',
+      detail: '粮食-15 财富-8 民心+6 水利专家加成',
+      effects: { food: -15, wealth: -8, people: 6 },
+      statusEffects: [
+        {
+          id: 'canalRepairs',
+          label: '水渠重建',
+          duration: 3,
+          perTurn: { food: 5 },
+        },
+      ],
+      characterEffects: { shen_ruo: { loyalty: 4 } },
+      delayedCards: [{ id: 'harvestFestival', delay: 3 }],
+    },
+    right: {
+      label: '命农户自筹',
+      detail: '财富+4 民心-8 粮食-5 改革派-4',
+      effects: { wealth: 4, people: -8, food: -5 },
+      factionImpact: { reformists: -4 },
+    },
+  },
+  {
+    id: 'marshalPetition',
+    title: '柳玄请战',
+    category: 'military',
+    badge: '军事',
+    icon: 'army',
+    narrative: '柳玄膝行上前，称北部边境遭雪原部族试探，他愿率铁骑出塞。',
+    left: {
+      label: '批准出征',
+      detail: '军队-10 粮食-8 声望+8 战斗由武力与科技判定',
+      effects: { army: -10, food: -8, renown: 8 },
+      battle: {
+        commander: 'liu_xuan',
+        tactic: 'frontal',
+        reward: { army: 12, renown: 6, wealth: 4 },
+        failure: { army: -6, renown: -4 },
+      },
+    },
+    right: {
+      label: '封锁边境',
+      detail: '军队+4 粮食-4 士气-2 改革派-3 军方-2',
+      effects: { army: 4, food: -4, renown: -2 },
+      factionImpact: { reformists: -3 },
+    },
+  },
+  {
+    id: 'tradeDelegation',
+    title: '琥珀商队',
+    category: 'diplomacy',
+    badge: '外交',
+    icon: 'wealth',
+    narrative: '韩哲带来沙海苏丹的黄金琥珀作为礼物，只求打开北境商道。',
+    left: {
+      label: '开放关隘',
+      detail: '财富+12 民心+3 粮食-4 改革派+3',
+      effects: { wealth: 12, people: 3, food: -4 },
+      factionImpact: { reformists: 3, military: -2 },
+      diplomacy: { kingdom: 'desertSultan', relation: 8 },
+    },
+    right: {
+      label: '婉拒贿礼',
+      detail: '声望+6 财富-4 改革派-3 宗教+3',
+      effects: { renown: 6, wealth: -4, faith: 3 },
+      factionImpact: { reformists: -3, clerics: 3 },
+      diplomacy: { kingdom: 'desertSultan', relation: -6 },
+    },
+  },
+  {
+    id: 'assassinRumor',
+    title: '黑鸦密谈',
+    category: 'random',
+    badge: '阴谋',
+    icon: 'faith',
+    narrative: '宫刑守卫抓住戴黑鸦戒指的刺客，他声称背后主使是宫廷某派。',
+    left: {
+      label: '严刑拷问',
+      detail: '人民-6 军队+4 忠诚判定',
+      effects: { people: -6, army: 4 },
+      loyaltyCheck: { target: 'han_zhe', threshold: 65, success: { loyalty: 8 }, fail: { loyalty: -8 } },
+    },
+    right: {
+      label: '公开审问',
+      detail: '声望+6 宗教+4 改革派-2 保守派-2',
+      effects: { renown: 6, faith: 4 },
+      factionImpact: { reformists: -2, traditionalists: -2 },
+    },
+  },
+];
+
+const TEMPLATE_SET = [
+  {
+    id: 'taxAdjust',
+    category: 'domestic',
+    badge: '内政',
+    icon: 'wealth',
+    build: (region) => ({
+      title: `${region.name}税册失衡`,
+      narrative: `巡检司回报${region.name}${region.trait}，税册却因${region.threat}扰乱账目，乡绅结成同盟反对重新分摊。`,
+      left: {
+        label: '派沈若稽核',
+        detail: '财富+12 民心-4 改革派+2',
+        effects: { wealth: 12, people: -4 },
+        factionImpact: { reformists: 2, traditionalists: -2 },
+        regionImpact: { id: region.id, control: 6, unrest: -6 },
+      },
+      right: {
+        label: '与乡绅协商',
+        detail: '财富-6 民心+6 派系平衡',
+        effects: { wealth: -6, people: 6, renown: 2 },
+        regionImpact: { id: region.id, prosperity: 4, control: -4, unrest: 2 },
+      },
+    }),
+  },
+  {
+    id: 'canalRepair',
+    category: 'domestic',
+    badge: '民生',
+    icon: 'food',
+    build: (region) => ({
+      title: `${region.name}渠堤失守`,
+      narrative: `${region.name}的渠堤决口，泥石涌入田畴，若不修补，${region.resource}难以运出。`,
+      left: {
+        label: '调拨军队抢筑',
+        detail: '军队-4 粮食-10 民心+6',
+        effects: { army: -4, food: -10, people: 6 },
+        statusEffects: [
+          { id: `canal_${region.id}`, label: `${region.name}渠堤`, duration: 3, perTurn: { food: 4 } },
+        ],
+        regionImpact: { id: region.id, prosperity: 8, unrest: -4 },
+      },
+      right: {
+        label: '允许商贾承包',
+        detail: '财富+8 粮食-4 改革派-2',
+        effects: { wealth: 8, food: -4 },
+        factionImpact: { reformists: -2 },
+        regionImpact: { id: region.id, prosperity: 2, control: -2 },
+      },
+    }),
+  },
+  {
+    id: 'harvestFair',
+    category: 'people',
+    badge: '民间',
+    icon: 'people',
+    build: (region) => ({
+      title: `${region.name}丰年乐市`,
+      narrative: `${region.name}的农夫在城门架起彩棚，向王冠奉上${region.resource}，你可以以不同方式回馈。`,
+      left: {
+        label: '免税庆典',
+        detail: '人民+10 声望+4 财富-8',
+        effects: { people: 10, renown: 4, wealth: -8 },
+        regionImpact: { id: region.id, prosperity: 6, unrest: -2 },
+      },
+      right: {
+        label: '募资修渠',
+        detail: '财富+8 粮食+4 人民-4',
+        effects: { wealth: 8, food: 4, people: -4 },
+        regionImpact: { id: region.id, control: 3, prosperity: 2 },
+      },
+    }),
+  },
+  {
+    id: 'merchantCaravan',
+    category: 'diplomacy',
+    badge: '外交',
+    icon: 'wealth',
+    build: (region) => ({
+      title: `${region.name}商道邀约`,
+      narrative: `${region.trait}吸引了外邦商队，他们愿意设立联营，只是担心${region.threat}。`,
+      left: {
+        label: '开放关隘',
+        detail: '财富+10 民心+3 军队-4 外交+',
+        effects: { wealth: 10, people: 3, army: -4 },
+        diplomacy: { kingdom: 'desertSultan', relation: 5 },
+        regionImpact: { id: region.id, prosperity: 5, control: -2 },
+      },
+      right: {
+        label: '征收高额商税',
+        detail: '财富+14 民心-6 改革派-3',
+        effects: { wealth: 14, people: -6 },
+        factionImpact: { reformists: -3 },
+        regionImpact: { id: region.id, control: 5, unrest: 4 },
+      },
+    }),
+  },
+  {
+    id: 'frontierRaid',
+    category: 'military',
+    badge: '军事',
+    icon: 'army',
+    build: (region) => ({
+      title: `${region.name}边军告急`,
+      narrative: `${region.name}巡防营遭遇${region.threat}，若不增派兵力，恐失守。`,
+      left: {
+        label: '派柳玄驰援',
+        detail: '军队-8 粮食-6 战斗模拟',
+        effects: { army: -8, food: -6 },
+        battle: {
+          commander: 'liu_xuan',
+          tactic: 'balanced',
+          reward: { army: 10, renown: 4 },
+          failure: { army: -5, renown: -3 },
+        },
+        regionImpact: { id: region.id, control: 6, unrest: -4 },
+      },
+      right: {
+        label: '招募地方武装',
+        detail: '军队+5 人民-4 粮食-3',
+        effects: { army: 5, people: -4, food: -3 },
+        regionImpact: { id: region.id, control: 3, unrest: 1 },
+      },
+    }),
+  },
+  {
+    id: 'trainingCamp',
+    category: 'military',
+    badge: '训练',
+    icon: 'army',
+    build: (region) => ({
+      title: `${region.name}军营升级`,
+      narrative: `${region.trait}适合建立训练营，柳玄建议训练骑兵，沈若则建议兼顾守城。`,
+      left: {
+        label: '骑兵演武',
+        detail: '军队+8 粮食-4 声望+2',
+        effects: { army: 8, food: -4, renown: 2 },
+        characterEffects: { liu_xuan: { loyalty: 2 } },
+        regionImpact: { id: region.id, control: 4, prosperity: 2 },
+      },
+      right: {
+        label: '守城操典',
+        detail: '军队+4 科技+2 改革派+2',
+        effects: { army: 4, tech: 2 },
+        factionImpact: { reformists: 2 },
+        regionImpact: { id: region.id, control: 3, unrest: -2 },
+      },
+    }),
+  },
+  {
+    id: 'scholarMission',
+    category: 'tech',
+    badge: '文化',
+    icon: 'tech',
+    build: (region) => ({
+      title: `${region.name}学者巡行`,
+      narrative: `韩哲建议派遣学者至${region.name}搜集典籍，借此推广王家学馆。`,
+      left: {
+        label: '派学士巡行',
+        detail: '威望+4 智力+2 科技+3',
+        effects: { renown: 4 },
+        techProgress: { branch: 'culture', node: 'royalAcademy', points: 3 },
+        rulerGrowth: { charisma: 1 },
+        characterEffects: { han_zhe: { loyalty: 2 } },
+        regionImpact: { id: region.id, prosperity: 3 },
+      },
+      right: {
+        label: '命沈若主持',
+        detail: '财富-4 科技+4 改革派+2',
+        effects: { wealth: -4 },
+        techProgress: { branch: 'civic', node: 'granaryLedger', points: 4 },
+        factionImpact: { reformists: 2 },
+        regionImpact: { id: region.id, prosperity: 2, control: 1 },
+      },
+    }),
+  },
+  {
+    id: 'spyIntrigue',
+    category: 'intrigue',
+    badge: '阴谋',
+    icon: 'faith',
+    build: (region) => ({
+      title: `${region.name}黑鸦密讯`,
+      narrative: `黑鸦密探在${region.name}发现暗号石，指向${region.threat}背后有人勾结。`,
+      left: {
+        label: '严刑审讯',
+        detail: '人民-4 军队+2 忠诚判定',
+        effects: { people: -4, army: 2 },
+        loyaltyCheck: { target: 'han_zhe', threshold: 65, success: { loyalty: 6 }, fail: { loyalty: -6 } },
+        regionImpact: { id: region.id, unrest: -4, control: 2 },
+      },
+      right: {
+        label: '暗中收编',
+        detail: '声望+4 改革派-2 宗教+2',
+        effects: { renown: 4, faith: 2 },
+        factionImpact: { reformists: -2, clerics: 2 },
+        regionImpact: { id: region.id, control: 1, prosperity: 1 },
+      },
+    }),
+  },
+  {
+    id: 'relicDiscovery',
+    category: 'random',
+    badge: '奇闻',
+    icon: 'faith',
+    build: (region) => ({
+      title: `${region.name}古迹出土`,
+      narrative: `${region.name}的${region.trait}间挖出古老石棺，祭司称其为神迹，商贾则想展览。`,
+      left: {
+        label: '奉献神殿',
+        detail: '宗教+8 声望+4 财富-4',
+        effects: { faith: 8, renown: 4, wealth: -4 },
+        regionImpact: { id: region.id, prosperity: 3, unrest: -2 },
+      },
+      right: {
+        label: '收税展览',
+        detail: '财富+10 人民-4 科技+2',
+        effects: { wealth: 10, people: -4, tech: 2 },
+        regionImpact: { id: region.id, prosperity: 4, control: 1 },
+      },
+    }),
+  },
+  {
+    id: 'engineeringProject',
+    category: 'domestic',
+    badge: '工程',
+    icon: 'wealth',
+    build: (region) => ({
+      title: `${region.name}工坊提案`,
+      narrative: `匠师奏请在${region.name}兴建新工坊，以加工${region.resource}，但需耗费国库。`,
+      left: {
+        label: '批准建设',
+        detail: '财富-12 科技+3 财富长期收益+',
+        effects: { wealth: -12, tech: 3 },
+        statusEffects: [
+          { id: `workshop_${region.id}`, label: `${region.name}工坊`, duration: 4, perTurn: { wealth: 4 } },
+        ],
+        regionImpact: { id: region.id, prosperity: 6 },
+      },
+      right: {
+        label: '拍卖承建权',
+        detail: '财富+12 声望-4 人民-3',
+        effects: { wealth: 12, renown: -4, people: -3 },
+        regionImpact: { id: region.id, control: 2, unrest: 2 },
+      },
+    }),
+  },
+  {
+    id: 'plagueResponse',
+    category: 'domestic',
+    badge: '医政',
+    icon: 'people',
+    build: (region) => ({
+      title: `${region.name}疫斑蔓延`,
+      narrative: `${region.name}传来疫斑，若不及时隔离，恐全境受累。`,
+      left: {
+        label: '封锁城门',
+        detail: '人民-6 军队+3 宗教+4',
+        effects: { people: -6, army: 3, faith: 4 },
+        statusEffects: [
+          { id: `plague_${region.id}`, label: `${region.name}封锁`, duration: 3, perTurn: { people: -2, faith: 1 } },
+        ],
+        regionImpact: { id: region.id, unrest: -6 },
+      },
+      right: {
+        label: '募医济世',
+        detail: '财富-10 人民+8 科技+2',
+        effects: { wealth: -10, people: 8, tech: 2 },
+        factionImpact: { clerics: 3 },
+        regionImpact: { id: region.id, prosperity: 4, unrest: -2 },
+      },
+    }),
+  },
+  {
+    id: 'borderBeacon',
+    category: 'military',
+    badge: '烽燧',
+    icon: 'army',
+    build: (region) => ({
+      title: `${region.name}烽燧破损`,
+      narrative: `${region.name}的烽燧塔遭风雨侵蚀，边军报告夜间信号迟滞。`,
+      left: {
+        label: '立即更修',
+        detail: '军队+4 粮食-3 士气+',
+        effects: { army: 4, food: -3 },
+        regionImpact: { id: region.id, control: 5, prosperity: 2 },
+      },
+      right: {
+        label: '暂以巡逻代替',
+        detail: '军队+2 人民-2',
+        effects: { army: 2, people: -2 },
+        regionImpact: { id: region.id, control: 2, unrest: 1 },
+      },
+    }),
+  },
+  {
+    id: 'festivalEdict',
+    category: 'people',
+    badge: '庆典',
+    icon: 'people',
+    build: (region) => ({
+      title: `${region.name}镇祭筹备`,
+      narrative: `${region.name}民众请求举办镇祭，传说可平息${region.threat}。`,
+      left: {
+        label: '赐予赏金',
+        detail: '人民+6 声望+2 财富-6',
+        effects: { people: 6, renown: 2, wealth: -6 },
+        regionImpact: { id: region.id, prosperity: 4, unrest: -3 },
+      },
+      right: {
+        label: '命地方自筹',
+        detail: '财富+4 人民-3',
+        effects: { wealth: 4, people: -3 },
+        regionImpact: { id: region.id, prosperity: 1, unrest: 1 },
+      },
+    }),
+  },
+  {
+    id: 'resourceDiscovery',
+    category: 'domestic',
+    badge: '资源',
+    icon: 'wealth',
+    build: (region) => ({
+      title: `${region.name}${region.resource}新矿`,
+      narrative: `${region.name}探明新的${region.resource}矿脉，你可以决定开采方式。`,
+      left: {
+        label: '国库掌控',
+        detail: '财富+12 改革派-2',
+        effects: { wealth: 12 },
+        factionImpact: { reformists: -2 },
+        regionImpact: { id: region.id, prosperity: 5, control: 4 },
+      },
+      right: {
+        label: '准许民办',
+        detail: '财富+6 人民+4 改革派+2',
+        effects: { wealth: 6, people: 4 },
+        factionImpact: { reformists: 2 },
+        regionImpact: { id: region.id, prosperity: 7, control: -2 },
+      },
+    }),
+  },
+];
+
+const generatedCards = TEMPLATE_SET.flatMap((template) =>
+  REGIONS.map((region) => {
+    const built = template.build(region);
+    return {
+      ...built,
+      id: `${template.id}_${region.id}`,
+      category: template.category,
+      badge: built.badge || template.badge,
+      icon: template.icon,
+      regionId: region.id,
+    };
+  }),
+);
+
+const recruitmentCards = CHARACTER_POOL.map((char) => ({
+  id: `recruit_${char.id}`,
+  title: `${char.name}求仕`,
+  category: 'character',
+  badge: '招募',
+  icon: 'people',
+  narrative: `${char.name}自称来自${char.origin}，擅长${(char.traits || []).join('、') || '诸艺'}，愿效王命。`,
+  forbidFlags: [`char_${char.id}_recruited`],
+  left: {
+    label: '赐予官职',
+    detail: '威望+2 民心+2 角色加入',
+    effects: { renown: 2, people: 2 },
+    recruit: char.id,
+  },
+  right: {
+    label: '婉拒来访',
+    detail: '声望-2 保守派+2',
+    effects: { renown: -2 },
+    factionImpact: { traditionalists: 2 },
+  },
+}));
+
+const characterQuestCards = [
+  {
+    id: 'xueYanMission',
+    title: '薛炎整肃铁骑',
+    category: 'character',
+    badge: '任务',
+    icon: 'army',
+    requiresFlags: ['char_xue_yan_recruited'],
+    narrative: '薛炎请求整肃火鬃军，需补发铁甲与战马。',
+    left: {
+      label: '批准军费',
+      detail: '军队+8 粮食-4 忠诚+',
+      effects: { army: 8, food: -4 },
+      characterEffects: { xue_yan: { loyalty: 6, assignment: '火鬃军', morale: 8 } },
+    },
+    right: {
+      label: '由柳玄监督',
+      detail: '军队+4 改革派+2',
+      effects: { army: 4 },
+      factionImpact: { reformists: 2 },
+    },
+  },
+  {
+    id: 'qingYaoGarden',
+    title: '青瑶药田',
+    category: 'character',
+    badge: '医政',
+    icon: 'people',
+    requiresFlags: ['char_qing_yao_recruited'],
+    narrative: '青瑶提议在莲沼建立药田网络，培育御医。',
+    left: {
+      label: '资助药田',
+      detail: '财富-6 人民+6 青瑶忠诚+',
+      effects: { wealth: -6, people: 6 },
+      characterEffects: { qing_yao: { loyalty: 5, assignment: '药田总监' } },
+    },
+    right: {
+      label: '以寺庙托管',
+      detail: '宗教+4 财富-2',
+      effects: { faith: 4, wealth: -2 },
+    },
+  },
+  {
+    id: 'linMiaoNetwork',
+    title: '林渺暗线',
+    category: 'character',
+    badge: '密探',
+    icon: 'faith',
+    requiresFlags: ['char_lin_miao_recruited'],
+    narrative: '林渺提出在灰林郡布局黑鸦暗线，监测贵族动向。',
+    left: {
+      label: '批准暗线',
+      detail: '信仰+4 声望-2 林渺忠诚+',
+      effects: { faith: 4, renown: -2 },
+      characterEffects: { lin_miao: { loyalty: 4, assignment: '乌鸦暗线' } },
+      statusEffects: [{ id: 'spy_network', label: '黑鸦暗线', duration: 4, perTurn: { faith: 1 } }],
+    },
+    right: {
+      label: '予以驳回',
+      detail: '声望+4 保守派+2',
+      effects: { renown: 4 },
+      factionImpact: { traditionalists: 2 },
+    },
+  },
+  {
+    id: 'dongLiangDam',
+    title: '董梁石坝',
+    category: 'character',
+    badge: '工程',
+    icon: 'wealth',
+    requiresFlags: ['char_dong_liang_recruited'],
+    narrative: '董梁盼在河湾郡建石坝防洪。',
+    left: {
+      label: '拨款筑坝',
+      detail: '财富-10 粮食+10 人民+4',
+      effects: { wealth: -10, food: 10, people: 4 },
+      characterEffects: { dong_liang: { loyalty: 5, assignment: '石坝监工' } },
+    },
+    right: {
+      label: '募商协办',
+      detail: '财富+6 民心-4',
+      effects: { wealth: 6, people: -4 },
+    },
+  },
+  {
+    id: 'chenSuCaravan',
+    title: '辰苏远航',
+    category: 'character',
+    badge: '外交',
+    icon: 'wealth',
+    requiresFlags: ['char_chen_su_recruited'],
+    narrative: '辰苏欲率商船与露湾商会建立联盟。',
+    left: {
+      label: '支持远航',
+      detail: '财富+12 声望+4 军队-4',
+      effects: { wealth: 12, renown: 4, army: -4 },
+      characterEffects: { chen_su: { loyalty: 5, assignment: '外海使团' } },
+      diplomacy: { kingdom: 'desertSultan', relation: 6 },
+    },
+    right: {
+      label: '守住税章',
+      detail: '财富+4 改革派-2',
+      effects: { wealth: 4 },
+      factionImpact: { reformists: -2 },
+    },
+  },
+];
+
+const allCards = [
+  ...storyCards,
+  ...curatedCards,
+  ...generatedCards,
+  ...recruitmentCards,
+  ...characterQuestCards,
+];
+
+export const CARD_LIBRARY = allCards.reduce((acc, card) => {
+  acc[card.id] = card;
+  return acc;
+}, {});
+
+export const INITIAL_DECK = allCards.filter((card) => card.category !== 'story').map((card) => card.id);
+export const STORYLINE_INTRO = storyCards.map((card) => card.id);
+export const RANDOM_EVENT_IDS = allCards.filter((card) => card.category === 'random').map((card) => card.id);
+export const STORYLINE_IDS = storyCards.map((card) => card.id);
+export const PROLOGUE_IDS = ['prologueCoronation', 'prologueFrontier', 'prologueOracle'];
